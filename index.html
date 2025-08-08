@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Virtual Drum Kit</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500&display=swap');
+
+    body {
+      margin: 0;
+      font-family: 'Orbitron', sans-serif;
+      background: linear-gradient(145deg, #121212, #1d1d1d);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    h1 {
+      margin-bottom: 20px;
+      font-size: 2.5rem;
+      text-align: center;
+      color: #0ff;
+      text-shadow: 0 0 10px #0ff;
+    }
+
+    .drum-kit {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 600px;
+      margin-bottom: 30px;
+    }
+
+    .pad {
+      background: #2c2c2c;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: 0 4px 8px rgba(0, 255, 255, 0.2);
+      user-select: none;
+    }
+
+    .pad.active {
+      background-color: #0ff;
+      color: #000;
+      box-shadow: 0 0 20px #0ff;
+    }
+
+    .controls {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      background-color: #0ff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      color: #000;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+
+    .btn:hover {
+      background-color: #00dddd;
+    }
+
+    .footer {
+      margin-top: 40px;
+      font-size: 0.9rem;
+      color: #777;
+      text-align: center;
+    }
+
+    @media (max-width: 600px) {
+      .pad {
+        padding: 15px;
+        font-size: 1rem;
+      }
+
+      .btn {
+        padding: 8px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Virtual Drum Kit</h1>
+
+  <div class="drum-kit">
+    <div class="pad" data-key="A">Kick (A)</div>
+    <div class="pad" data-key="S">Snare (S)</div>
+    <div class="pad" data-key="D">Hi-Hat (D)</div>
+    <div class="pad" data-key="F">Clap (F)</div>
+    <div class="pad" data-key="G">Tom (G)</div>
+    <div class="pad" data-key="H">Crash (H)</div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="recordBtn">Start Recording</button>
+    <button class="btn" id="playBtn" disabled>Play Recording</button>
+    <button class="btn" id="clearBtn" disabled>Clear</button>
+  </div>
+
+  <div class="footer">
+    &copy; 2025 Virtual Drum Kit. Built with ❤️
+  </div>
+
+  <!-- Audio Elements -->
+  <audio data-key="A" src="https://s3.amazonaws.com/freecodecamp/drums/RP4_KICK_1.mp3"></audio>
+  <audio data-key="S" src="https://s3.amazonaws.com/freecodecamp/drums/Brk_Snr.mp3"></audio>
+  <audio data-key="D" src="https://s3.amazonaws.com/freecodecamp/drums/Cev_H2.mp3"></audio>
+  <audio data-key="F" src="https://s3.amazonaws.com/freecodecamp/drums/Heater-6.mp3"></audio>
+  <audio data-key="G" src="https://s3.amazonaws.com/freecodecamp/drums/side_stick_1.mp3"></audio>
+  <audio data-key="H" src="https://s3.amazonaws.com/freecodecamp/drums/Dsc_Oh.mp3"></audio>
+
+  <script>
+    const pads = document.querySelectorAll('.pad');
+    const recordBtn = document.getElementById('recordBtn');
+    const playBtn = document.getElementById('playBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let isRecording = false;
+    let recordingStartTime;
+    let recordedEvents = [];
+
+    function playSound(key) {
+      const audio = document.querySelector(`audio[data-key="${key}"]`);
+      const pad = document.querySelector(`.pad[data-key="${key}"]`);
+      if (!audio || !pad) return;
+      audio.currentTime = 0;
+      audio.play();
+
+      pad.classList.add('active');
+      setTimeout(() => pad.classList.remove('active'), 200);
+
+      if (isRecording) {
+        recordedEvents.push({ key, time: Date.now() - recordingStartTime });
+      }
+    }
+
+    function handleKeyDown(e) {
+      const key = e.key.toUpperCase();
+      playSound(key);
+    }
+
+    function handlePadClick(e) {
+      const key = e.currentTarget.getAttribute('data-key');
+      playSound(key);
+    }
+
+    pads.forEach(pad => pad.addEventListener('click', handlePadClick));
+    window.addEventListener('keydown', handleKeyDown);
+
+    recordBtn.addEventListener('click', () => {
+      if (!isRecording) {
+        isRecording = true;
+        recordingStartTime = Date.now();
+        recordedEvents = [];
+        recordBtn.textContent = 'Stop Recording';
+        playBtn.disabled = true;
+        clearBtn.disabled = true;
+      } else {
+        isRecording = false;
+        recordBtn.textContent = 'Start Recording';
+        playBtn.disabled = recordedEvents.length === 0;
+        clearBtn.disabled = recordedEvents.length === 0;
+      }
+    });
+
+    playBtn.addEventListener('click', () => {
+      if (recordedEvents.length === 0) return;
+      recordedEvents.forEach(event => {
+        setTimeout(() => playSound(event.key), event.time);
+      });
+    });
+
+    clearBtn.addEventListener('click', () => {
+      recordedEvents = [];
+      playBtn.disabled = true;
+      clearBtn.disabled = true;
+    });
+  </script>
+</body>
+</html>
